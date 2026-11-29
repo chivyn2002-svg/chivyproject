@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Bài 4: Ẩn / Hiện văn bản</title>
+  </head>
+  <body>
+    <p id="text">Đây là một đoạn văn bản có thể ẩn hoặc hiện.</p>
+    <button id="toggleBtn">Ẩn/Hiện</button>
+
+    <script>
+      const button = document.getElementById("toggleBtn");
+      const text = document.getElementById("text");
+      button.addEventListener("click", function(){
+        if (text.style.display === "none") {
+          text.style.display = "block";
+        } else {
+          text.style.display = "none";  
+        }
+      });
+
+      
+    </script>
+  </body>
+</html>

@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyGuard - Focus Mode & Personal Streak</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f4f6f9;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        .timer-display {
+            font-size: 4.5rem;
+            font-weight: 700;
+            color: #2c3e50;
+            letter-spacing: 2px;
+        }
+        .focus-active {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+        }
+        .focus-active .timer-display,
+        .focus-active .text-muted {
+            color: #ffffff !important;
+        }
+        .achievement-card {
+            border: 2px dashed #dee2e6;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+        .achievement-unlocked {
+            border: 2px solid #ffc107;
+            background-color: #fffdf5;
+        }
+        .achievement-locked {
+            filter: grayscale(100%);
+            opacity: 0.55;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Toast Container (Góc trên bên phải) -->
+<div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1080;" id="toastContainer"></div>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+
+            <!-- Header -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+                <div>
+                    <h2 class="fw-bold text-primary mb-0">
+                        <i class="fa-solid fa-shield-halved me-2"></i>StudyGuard
+                    </h2>
+                    <p class="text-muted mb-0">
+                        Tài khoản: <strong class="text-dark" id="currentUserLabel">Khách (Chưa đăng nhập)</strong>
+                    </p>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <!-- Study Streak Badge -->
+                    <div class="bg-white px-3 py-2 rounded-pill shadow-sm border d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-fire text-danger fs-4"></i>
+                        <div>
+                            <span class="d-block text-muted" style="font-size: 0.7rem; line-height: 1;">Study Streak</span>
+                            <strong class="text-dark" id="streakDisplay">0 ngày</strong>
+                        </div>
+                    </div>
+
+                    <!-- Thư viện thành tựu -->
+                    <button class="btn btn-warning fw-bold px-3 shadow-sm" onclick="openAchievementModal()">
+                        <i class="fa-solid fa-trophy me-2"></i>Thành tựu
+                    </button>
+
+                    <!-- Nút Đăng nhập / Tạo tài khoản -->
+                    <button class="btn btn-outline-primary fw-bold px-3 shadow-sm" onclick="openAuthModal()">
+                        <i class="fa-solid fa-user me-2"></i><span id="authBtnText">Đăng nhập / Tạo TK</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Thông tin Streak chi tiết của tài khoản -->
+            <div class="card p-3 mb-4">
+                <div class="row text-center g-2">
+                    <div class="col-4 border-end">
+                        <small class="text-muted d-block">Chuỗi hiện tại</small>
+                        <strong class="fs-5 text-danger" id="detailStreak">0 ngày</strong>
+                    </div>
+                    <div class="col-4 border-end">
+                        <small class="text-muted d-block">Ngày học gần nhất</small>
+                        <strong class="fs-6 text-dark" id="detailLastDate">Chưa có</strong>
+                    </div>
+                    <div class="col-4">
+                        <small class="text-muted d-block">Phiên đã hoàn thành</small>
+                        <strong class="fs-5 text-primary" id="detailSessions">0 phiên</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Focus Mode Card -->
+            <div class="card p-4 text-center mb-4" id="focusCard">
+                <div class="card-body">
+                    <h5 class="card-title text-uppercase text-muted mb-2" id="sessionStatus">Sẵn sàng học tập</h5>
+
+                    <div class="mb-3">
+                        <span class="badge bg-success fs-6 px-3 py-2">
+                            Focus Score: <span id="currentScore">100</span>/100
+                        </span>
+                    </div>
+
+                    <div class="timer-display my-3" id="timerDisplay">25:00</div>
+
+                    <div class="row g-2 justify-content-center mb-4" id="setupForm">
+                        <div class="col-md-5">
+                            <input type="text" id="subjectInput" class="form-control" placeholder="Môn học / Nhiệm vụ (VD: Hóa, Toán)">
+                        </div>
+                        <div class="col-md-3">
+                            <input type="number" id="minutesInput" class="form-control" value="25" min="1" max="180" placeholder="Số phút">
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-center gap-3">
+                        <button class="btn btn-primary btn-lg px-4" id="startBtn" onclick="startFocusSession()">
+                            <i class="fa-solid fa-play me-2"></i>Bắt đầu
+                        </button>
+                        <button class="btn btn-danger btn-lg px-4 d-none" id="stopBtn" onclick="endFocusSession(false)">
+                            <i class="fa-solid fa-square me-2"></i>Kết thúc
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Distraction Control Panel -->
+            <div class="card p-4">
+                <div class="card-body">
+                    <h5 class="card-title fw-bold mb-3">
+                        <i class="fa-solid fa-triangle-exclamation text-warning me-2"></i>Theo dõi xao nhãng
+                    </h5>
+
+                    <div class="d-flex justify-content-between align-items-center bg-light p-3 rounded mb-3">
+                        <span>Số lần rời tab / mất tập trung:</span>
+                        <span class="badge bg-danger rounded-pill fs-6 px-3 py-2" id="distractionCount">0</span>
+                    </div>
+
+                    <h6 class="fw-bold mt-4 mb-2">Danh sách trang web cảnh báo:</h6>
+                    <div class="input-group mb-3">
+                        <input type="text" id="blockedUrlInput" class="form-control" placeholder="Nhập tên miền (VD: facebook.com, youtube.com)">
+                        <button class="btn btn-outline-secondary" type="button" onclick="addBlockedSite()">Thêm</button>
+                    </div>
+
+                    <ul class="list-group" id="blockedList"></ul>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Modal Đăng nhập / Tạo tài khoản -->
+<div class="modal fade" id="authModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title fw-bold">
+                    <i class="fa-solid fa-user-check me-2"></i>Đăng nhập hoặc Tạo tài khoản mới
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted small">
+                    Nếu tên tài khoản chưa có trên hệ thống, StudyGuard sẽ tự động tạo tài khoản mới và cấp Streak riêng cho bạn.
+                </p>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Tên đăng nhập</label>
+                    <input type="text" id="authUsername" class="form-control" placeholder="VD: minh_hoa_8">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Mật khẩu</label>
+                    <input type="password" id="authPassword" class="form-control" placeholder="Nhập mật khẩu">
+                </div>
+                <div id="authErrorMsg" class="text-danger small fw-bold d-none"></div>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="logoutUser()">Đăng xuất</button>
+                <div>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="button" class="btn btn-primary fw-bold" onclick="submitAuth()">Xác nhận</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Thư viện Thành tựu -->
+<div class="modal fade" id="achievementModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title fw-bold">
+                    <i class="fa-solid fa-trophy me-2"></i>Thư Viện Thành Tựu Gen Z
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body bg-light">
+                <div class="row g-3" id="achievementListContainer"></div>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="resetAchievements()">
+                        <i class="fa-solid fa-rotate-right me-1"></i>Reset thành tựu
+                    </button>
+                    <button type="button" class="btn btn-outline-warning btn-sm text-dark" onclick="resetStreak()">
+                        <i class="fa-solid fa-fire-flame-curved me-1"></i>Reset Streak
+                    </button>
+                </div>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Cảnh báo khi rời Tab -->
+<div class="modal fade" id="distractionModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title fw-bold">
+                    <i class="fa-solid fa-triangle-exclamation me-2"></i>Cảnh báo xao nhãng!
+                </h5>
+            </div>
+            <div class="modal-body p-3 text-center">
+                <p>Bạn vừa rời khỏi trang web hoặc chuyển tab trong khi đang trong phiên tập trung.</p>
+                <p class="text-danger fw-bold mb-0">Hành động này sẽ làm giảm Focus Score của bạn!</p>
+            </div>
+            <div class="modal-footer justify-content-center">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Quay lại học ngay</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const allAchievements = {
+        "first_step": {
+            title: "Tấm chiếu mới 🛏️",
+            desc: "Hoàn thành phiên học tập trung đầu tiên.",
+            icon: "fa-seedling"
+        },
+        "iron_mind": {
+            title: "Hệ tư tưởng bất khuất 🗿",
+            desc: "Hoàn thành phiên học mà không xao nhãng lần nào.",
+            icon: "fa-brain"
+        },
+        "focus_lord": {
+            title: "Chiến thần Focus 🔥",
+            desc: "Đạt tuyệt đối Focus Score = 100/100.",
+            icon: "fa-fire"
+        },
+        "brick_builder": {
+            title: "Thợ xây chăm chỉ 🧱",
+            desc: "Hoàn thành từ 5 phiên học trở lên.",
+            icon: "fa-cube"
+        },
+        "star_student": {
+            title: "Ngôi sao sáng chói ⭐",
+            desc: "Đạt từ 10 phiên học trở lên.",
+            icon: "fa-star"
+        },
+        "streak_3": {
+            title: "Hệ điều hành siêng năng 💻",
+            desc: "Duy trì chuỗi học liên tục 3 ngày.",
+            icon: "fa-calendar-days"
+        },
+        "streak_7": {
+            title: "Tượng đài chăm chỉ 🏆",
+            desc: "Đạt chuỗi 7 ngày học không nghỉ.",
+            icon: "fa-medal"
+        }
+    };
+
+    // Trạng thái người dùng hiện tại (mỗi người đăng nhập sẽ có dữ liệu riêng từ server)
+    let currentUser = JSON.parse(localStorage.getItem("studyguard_active_user")) || null;
+    let unlockedAchievements = currentUser ? (currentUser.achievements || []) : [];
+    let totalSessions = currentUser ? (currentUser.total_sessions || 0) : 0;
+    let streakData = {
+        currentStreak: currentUser ? (currentUser.current_streak || 0) : 0,
+        lastActiveDate: currentUser ? (currentUser.last_active_date || "") : ""
+    };
+
+    let timerInterval = null;
+    let totalSeconds = 0;
+    let secondsLeft = 0;
+    let isFocusing = false;
+    let distractions = 0;
+    let currentScore = 100;
+    let blockedSites = ["facebook.com", "youtube.com", "tiktok.com"];
+
+    const timerDisplay = document.getElementById("timerDisplay");
+    const startBtn = document.getElementById("startBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const focusCard = document.getElementById("focusCard");
+    const setupForm = document.getElementById("setupForm");
+    const sessionStatus = document.getElementById("sessionStatus");
+    const distractionCountEl = document.getElementById("distractionCount");
+    const currentScoreEl = document.getElementById("currentScore");
+    const blockedListEl = document.getElementById("blockedList");
+
+    renderBlockedList();
+    updateUserAndStreakUI();
+
+    function saveSessionUserCache() {
+        if (!currentUser) {
+            localStorage.removeItem("studyguard_active_user");
+            return;
+        }
+        currentUser.current_streak = streakData.currentStreak;
+        currentUser.last_active_date = streakData.lastActiveDate;
+        currentUser.total_sessions = totalSessions;
+        currentUser.achievements = unlockedAchievements;
+        localStorage.setItem("studyguard_active_user", JSON.stringify(currentUser));
+    }
+
+    function updateUserAndStreakUI() {
+        const userLabel = document.getElementById("currentUserLabel");
+        const authBtnText = document.getElementById("authBtnText");
+        const streakEl = document.getElementById("streakDisplay");
+        const detailStreak = document.getElementById("detailStreak");
+        const detailLastDate = document.getElementById("detailLastDate");
+        const detailSessions = document.getElementById("detailSessions");
+
+        if (currentUser && currentUser.username) {
+            userLabel.innerText = currentUser.username;
+            authBtnText.innerText = "Đổi tài khoản";
+        } else {
+            userLabel.innerText = "Khách (Chưa đăng nhập)";
+            authBtnText.innerText = "Đăng nhập / Tạo TK";
+        }
+
+        streakEl.innerText = `${streakData.currentStreak} ngày`;
+        detailStreak.innerText = `${streakData.currentStreak} ngày`;
+        detailLastDate.innerText = streakData.lastActiveDate || "Chưa có";
+        detailSessions.innerText = `${totalSessions} phiên`;
+    }
+
+    function openAuthModal() {
+        document.getElementById("authErrorMsg").classList.add("d-none");
+        document.getElementById("authUsername").value = currentUser ? currentUser.username : "";
+        document.getElementById("authPassword").value = "";
+        const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById("authModal"));
+        modal.show();
+    }
+
+    function submitAuth() {
+        const username = document.getElementById("authUsername").value.trim();
+        const password = document.getElementById("authPassword").value.trim();
+        const errEl = document.getElementById("authErrorMsg");
+
+        if (!username || !password) {
+            errEl.innerText = "Vui lòng nhập cả tên đăng nhập và mật khẩu.";
+            errEl.classList.remove("d-none");
+            return;
+        }
+
+        fetch("/api/auth", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, password })
+        })
+        .then(async res => {
+            const payload = await res.json();
+            if (!res.ok) throw new Error(payload.message || "Lỗi xác thực");
+            return payload;
+        })
+        .then(data => {
+            currentUser = data.user;
+            streakData.currentStreak = data.user.current_streak;
+            streakData.lastActiveDate = data.user.last_active_date;
+            totalSessions = data.user.total_sessions;
+            unlockedAchievements = data.user.achievements || [];
+            saveSessionUserCache();
+            updateUserAndStreakUI();
+
+            const modalEl = document.getElementById("authModal");
+            const modal = bootstrap.Modal.getInstance(modalEl);
+            if (modal) modal.hide();
+
+            alert(data.message);
+        })
+        .catch(err => {
+            errEl.innerText = err.message;
+            errEl.classList.remove("d-none");
+        });
+    }
+
+    function logoutUser() {
+        currentUser = null;
+        streakData = { currentStreak: 0, lastActiveDate: "" };
+        totalSessions = 0;
+        unlockedAchievements = [];
+        saveSessionUserCache();
+        updateUserAndStreakUI();
+
+        const modalEl = document.getElementById("authModal");
+        const modal = bootstrap.Modal.getInstance(modalEl);
+        if (modal) modal.hide();
+    }
+
+    function renderBlockedList() {
+        blockedListEl.innerHTML = "";
+        blockedSites.forEach((site, index) => {
+            blockedListEl.innerHTML += `
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    ${site}
+                    <button class="btn btn-sm btn-outline-danger" onclick="removeBlockedSite(${index})">Xóa</button>
+                </li>
+            `;
+        });
+    }
+
+    function addBlockedSite() {
+        const input = document.getElementById("blockedUrlInput");
+        const url = input.value.trim().toLowerCase();
+        if (url && !blockedSites.includes(url)) {
+            blockedSites.push(url);
+            renderBlockedList();
+            input.value = "";
+        }
+    }
+
+    function removeBlockedSite(index) {
+        blockedSites.splice(index, 1);
+        renderBlockedList();
+    }
+
+    function startFocusSession() {
+        if (!currentUser || !currentUser.username) {
+            alert("Bạn cần đăng nhập hoặc tạo tài khoản trước để lưu Streak riêng!");
+            openAuthModal();
+            return;
+        }
+
+        const minutes = parseInt(document.getElementById("minutesInput").value) || 25;
+        totalSeconds = minutes * 60;
+        secondsLeft = totalSeconds;
+        distractions = 0;
+        currentScore = 100;
+
+        distractionCountEl.innerText = distractions;
+        currentScoreEl.innerText = currentScore;
+
+        isFocusing = true;
+        sessionStatus.innerText = "Đang trong phiên tập trung";
+        focusCard.classList.add("focus-active");
+        setupForm.classList.add("d-none");
+        startBtn.classList.add("d-none");
+        stopBtn.classList.remove("d-none");
+
+        updateTimerDisplay();
+        timerInterval = setInterval(() => {
+            secondsLeft--;
+            updateTimerDisplay();
+            if (secondsLeft <= 0) {
+                endFocusSession(true);
+            }
+        }, 1000);
+    }
+
+    function updateTimerDisplay() {
+        const mins = Math.floor(secondsLeft / 60);
+        const secs = secondsLeft % 60;
+        timerDisplay.innerText = `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+    }
+
+    function endFocusSession(completed = false) {
+        if (!isFocusing && secondsLeft === 0 && !completed) return;
+
+        clearInterval(timerInterval);
+        isFocusing = false;
+
+        const secondsSpent = Math.max(0, totalSeconds - secondsLeft);
+        const timeSpentMinutes = Math.max(1, Math.round(secondsSpent / 60));
+        const subject = document.getElementById("subjectInput").value.trim() || "Chưa đặt tên";
+
+        fetch("/api/focus-session", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                username: currentUser.username,
+                subject: subject,
+                duration_minutes: timeSpentMinutes,
+                distraction_count: distractions,
+                completed: completed
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === "error") {
+                alert(data.message);
+                resetUI();
+                return;
+            }
+
+            streakData.currentStreak = data.updated_streak;
+            streakData.lastActiveDate = data.last_active_date;
+            totalSessions = data.total_sessions;
+            unlockedAchievements = data.all_unlocked_achievements || unlockedAchievements;
+            saveSessionUserCache();
+            updateUserAndStreakUI();
+
+            alert(
+                `Phiên học hoàn tất (${currentUser.username})!\n` +
+                `Focus Score: ${data.focus_score}/100\n` +
+                `Streak hiện tại: ${streakData.currentStreak} ngày`
+            );
+
+            if (data.new_achievements && data.new_achievements.length > 0) {
+                data.new_achievements.forEach(achId => {
+                    if (allAchievements[achId]) {
+                        showAchievementToast(allAchievements[achId]);
+                    }
+                });
+            }
+
+            resetUI();
+        })
+        .catch(err => {
+            console.error("Lỗi gửi dữ liệu:", err);
+            resetUI();
+        });
+    }
+
+    function resetUI() {
+        const defaultMinutes = parseInt(document.getElementById("minutesInput").value) || 25;
+        focusCard.classList.remove("focus-active");
+        setupForm.classList.remove("d-none");
+        startBtn.classList.remove("d-none");
+        stopBtn.classList.add("d-none");
+        sessionStatus.innerText = "Sẵn sàng học tập";
+        currentScore = 100;
+        currentScoreEl.innerText = currentScore;
+        timerDisplay.innerText = `${defaultMinutes.toString().padStart(2, "0")}:00`;
+    }
+
+    document.addEventListener("visibilitychange", () => {
+        if (isFocusing && document.hidden) {
+            recordDistraction();
+        }
+    });
+
+    function recordDistraction() {
+        distractions++;
+        distractionCountEl.innerText = distractions;
+
+        currentScore = Math.max(0, 100 - (distractions * 15));
+        currentScoreEl.innerText = currentScore;
+
+        const modalEl = document.getElementById("distractionModal");
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        modal.show();
+    }
+
+    function openAchievementModal() {
+        const container = document.getElementById("achievementListContainer");
+        container.innerHTML = "";
+
+        for (const [key, ach] of Object.entries(allAchievements)) {
+            const isUnlocked = unlockedAchievements.includes(key);
+            const cardClass = isUnlocked ? "achievement-unlocked" : "achievement-locked";
+            const statusText = isUnlocked
+                ? '<span class="text-success fw-bold"><i class="fa-solid fa-check-circle me-1"></i>Đã đạt được</span>'
+                : `<span class="text-muted"><i class="fa-solid fa-lock me-1"></i>Chưa đạt (${ach.desc})</span>`;
+
+            container.innerHTML += `
+                <div class="col-md-6">
+                    <div class="p-3 bg-white achievement-card ${cardClass} h-100 d-flex align-items-center gap-3">
+                        <div class="fs-1 text-warning bg-light rounded-circle d-flex align-items-center justify-content-center" style="width: 70px; height: 70px; min-width: 70px;">
+                            <i class="fa-solid ${ach.icon}"></i>
+                        </div>
+                        <div>
+                            <h6 class="fw-bold mb-1">${ach.title}</h6>
+                            <p class="text-muted small mb-1">${ach.desc}</p>
+                            ${statusText}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        const modalEl = document.getElementById("achievementModal");
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        modal.show();
+    }
+
+    function resetAchievements() {
+        if (!currentUser) {
+            alert("Hãy đăng nhập tài khoản trước.");
+            return;
+        }
+        if (confirm(`Xóa hết thành tựu và số phiên học của tài khoản "${currentUser.username}"?`)) {
+            fetch("/api/reset-achievements", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username: currentUser.username })
+            }).then(() => {
+                unlockedAchievements = [];
+                totalSessions = 0;
+                saveSessionUserCache();
+                updateUserAndStreakUI();
+
+                const modalEl = document.getElementById("achievementModal");
+                const modal = bootstrap.Modal.getInstance(modalEl);
+                if (modal) modal.hide();
+
+                alert("Đã reset thành tựu thành công!");
+            });
+        }
+    }
+
+    function resetStreak() {
+        if (!currentUser) {
+            alert("Hãy đăng nhập tài khoản trước.");
+            return;
+        }
+        if (confirm(`Reset Study Streak của tài khoản "${currentUser.username}" về 0?`)) {
+            fetch("/api/reset-streak", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username: currentUser.username })
+            }).then(() => {
+                streakData = { currentStreak: 0, lastActiveDate: "" };
+                saveSessionUserCache();
+                updateUserAndStreakUI();
+
+                const modalEl = document.getElementById("achievementModal");
+                const modal = bootstrap.Modal.getInstance(modalEl);
+                if (modal) modal.hide();
+
+                alert("Đã reset Study Streak về 0 thành công!");
+            });
+        }
+    }
+
+    function showAchievementToast(ach) {
+        const toastContainer = document.getElementById("toastContainer");
+        const toastId = "toast_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+
+        const toastHtml = `
+            <div id="${toastId}" class="toast align-items-center text-bg-warning border-0 shadow-lg mb-2" role="alert" aria-live="assertive" aria-atomic="true">
+                <div class="d-flex">
+                    <div class="toast-body d-flex align-items-center gap-2">
+                        <i class="fa-solid ${ach.icon} fs-3 text-dark"></i>
+                        <div>
+                            <strong class="text-dark d-block">🎉 Mở khóa thành tựu mới!</strong>
+                            <span class="text-dark fw-bold">${ach.title}</span>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                </div>
+            </div>
+        `;
+
+        toastContainer.insertAdjacentHTML("beforeend", toastHtml);
+        const toastElement = document.getElementById(toastId);
+        const bsToast = new bootstrap.Toast(toastElement, { delay: 5000 });
+        bsToast.show();
+
+        toastElement.addEventListener("hidden.bs.toast", () => {
+            toastElement.remove();
+        });
+    }
+</script>
+</body>
+</html>

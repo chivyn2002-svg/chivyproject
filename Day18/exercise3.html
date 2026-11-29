@@ -1,0 +1,47 @@
+
+
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Bài 3: Xoá ô vuông</title>
+    <style>
+      .box {
+        width: 60px;
+        height: 60px;
+        display: inline-block;
+        margin: 5px;
+      }
+      .red {
+        background: red;
+      }
+      .green {
+        background: green;
+      }
+      .blue {
+        background: blue;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="container">
+      <div class="box red"></div>
+      <div class="box green"></div>
+      <div class="box blue"></div>
+    </div>
+    <br />
+    <button id="deleteBtn">Xoá ô cuối cùng</button>
+
+    <script>
+        const container = document.getElementById("container");
+        const button = document.getElementById("deleteBtn");
+
+        button.addEventListener("click", function() {
+          const lastBox = container.lastElementChild;
+          if (lastBox) {
+            container.removeChild(lastBox);
+          }
+        });
+    </script>
+  </body>
+</html>

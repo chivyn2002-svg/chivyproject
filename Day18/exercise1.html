@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html>
+  <body>
+    <p id="greeting">Xin chào!</p>
+    <button id="changeBtn">Đổi lời chào</button>
+    <script>
+      const greeting = document.getElementById("greeting");
+      const changeBtn = document.getElementById("changeBtn");
+      changeBtn.addEventListener("click", function() {
+        greeting.textContent = "Hello world!";
+        greeting.style.color = "skyblue";
+      });
+    </script>
+  </body>
+</html>

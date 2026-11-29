@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+  <body>
+    <h3>Danh sách món ăn:</h3>
+    <ul id="foodList">
+      <li>Phở</li>
+      <li>Bún chả</li>
+    </ul>
+    <button id="addBtn">Thêm món ăn</button>
+    <script>
+      const button = document.getElementById("addBtn");
+      const foodList = document.getElementById("foodList");
+      button.addEventListener("click", function() {
+        const newItem = document.createElement("li");
+        newItem.textContent = "Bún bò";
+        foodList.appendChild(newItem);
+      });
+    </script>
+  </body>
+</html>
